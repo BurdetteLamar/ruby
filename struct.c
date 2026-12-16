@@ -582,27 +582,72 @@ rb_struct_define_under(VALUE outer, const char *class_name, ...)
 }
 
 /*
+ *  :markup: markdown
+
  *  call-seq:
- *    Struct.new(*member_names, keyword_init: nil){|Struct_subclass| ... } -> Struct_subclass
- *    Struct.new(class_name, *member_names, keyword_init: nil){|Struct_subclass| ... } -> Struct_subclass
- *    Struct_subclass.new(*member_names) -> Struct_subclass_instance
- *    Struct_subclass.new(**member_names) -> Struct_subclass_instance
+ *    Struct::new(class_name, *members, keyword_init: nil) -> named_class
+ *    Struct::new(class_name, *members, keyword_init: nil) {|new_class| ... } -> named_class
+ *    Struct::new(*members, keyword_init: nil) -> anonymous_class
+ *    Struct::new(*members, keyword_init: nil) {|new_class| ... } -> anonymous_class
+ *    new_class::new(*members) -> instance_of_new_class
  *
- *  <tt>Struct.new</tt> returns a new subclass of +Struct+.  The new subclass:
+ *  Each of the first four forms above calls \Struct::new
+ *  and returns a new class that is nested in class \Struct;
+ *  in the first form:
  *
- *  - May be anonymous, or may have the name given by +class_name+.
- *  - May have members as given by +member_names+.
- *  - May have initialization via ordinary arguments, or via keyword arguments
+ *  ```
+ *  Struct.new('Point', :x, :y) # => Struct::Point
+ *  ```
  *
- *  The new subclass has its own method <tt>::new</tt>; thus:
+ *  The last form is quite different;
+ *  it calls method \::new on a class that was returned by \Struct::new:
  *
- *    Foo = Struct.new('Foo', :foo, :bar) # => Struct::Foo
- *    f = Foo.new(0, 1)                   # => #<struct Struct::Foo foo=0, bar=1>
+ *  ```
+ *  Point = Struct.new(:x, :y)
+ *  # => Point                     # Class created by Struct::new.
+ *  Point.new(3, 4)
+ *  # => #<struct Point x=3, y=4>  # Instance created by Point.new.
+ *  ```
+ *
+ *  See <b>Working with the New \Class</b> below.
+ *
+ *  <b>Creating a \Class</b>
+ *
+ *  \Class \Struct itself has only one method, ::new,
+ *  which returns a new class that is nested in class \Struct.
+ *
+ *  With string argument `class_name` given as `Name`,
+ *  returns new named class `Struct::Name`
+ *
+ *  ```
+ *  Struct.new('Foo')       # => Struct::Foo  # Not assigned to local constant.
+ *  Bar = Struct.new('Baz') # => Struct::Baz  # Assigned to local constant.
+ *  Bar                     # => Struct::Baz
+ *  defined?(Struct::Bar)   # => nil          # Struct::Baz exists; Struct:Bar not.
+ *  ```
+ *
+ *  With string argument `class_name` not given,
+ *  returns a new anonymous class;
+ *  here, we assign the new class to constant `Bat`:
+ *
+ *  ```
+ *  Bat = Struct.new # => Bat
+ *  ```
+ *
+ *  With symbol arguments `members` given,
+ *  returns a new class with
+ *
+ *
+ *
+ *  keyword_init
+ *  block
+ *
+ *  <b>Working with the New \Class</b>
  *
  *  <b>Class Name</b>
  *
- *  With string argument +class_name+,
- *  returns a new subclass of +Struct+ named <tt>Struct::<em>class_name</em></tt>:
+ *  With string argument `class_name` given,
+ *  returns a new class nested in `Struct`:
  *
  *    Foo = Struct.new('Foo', :foo, :bar) # => Struct::Foo
  *    Foo.name                            # => "Struct::Foo"
@@ -633,13 +678,13 @@ rb_struct_define_under(VALUE outer, const char *class_name, ...)
  *
  *  <b>Member Names</b>
  *
- *  Symbol arguments +member_names+
+ *  Symbol arguments +members+
  *  determines the members of the new subclass:
  *
  *    Struct.new(:foo, :bar).members        # => [:foo, :bar]
  *    Struct.new('Foo', :foo, :bar).members # => [:foo, :bar]
  *
- *  The new subclass has instance methods corresponding to +member_names+:
+ *  The new subclass has instance methods corresponding to +members+:
  *
  *    Foo = Struct.new('Foo', :foo, :bar)
  *    Foo.instance_methods(false) # => [:foo, :bar, :foo=, :bar=]
